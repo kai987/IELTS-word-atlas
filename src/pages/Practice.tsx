@@ -44,7 +44,7 @@ export function Practice() {
   }, [atlas, progress.cards, progress.mistakes, progress.bookmarks, source, startLevel]);
 
   const start = async () => {
-    const ids = shuffle(pool.slice(0, 60), hashSeed(String(Date.now()))).slice(0, 10);
+    const ids = shuffle(pool, hashSeed(String(Date.now()))).slice(0, 10);
     const entries = (await prefetch(atlas, ids)).filter((e): e is Entry => !!e && (mode === "word" || e.ex.length > 0));
     if (entries.length) setRound({ entries, key: Date.now() });
   };

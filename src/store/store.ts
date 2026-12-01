@@ -149,7 +149,7 @@ export function sanitizeProgress(v: unknown, datasetId: string): Progress {
     out.typing = v.typing
       .filter(
         (t): t is TypingRound =>
-          isObj(t) && num(t.at, 0) && ["word", "sentence", "dictation"].includes(t.mode as string) && num(t.items, 0) && num(t.wpm, 0, 400) && num(t.accuracy, 0, 100),
+          isObj(t) && num(t.at, 0) && ["word", "sentence", "dictation"].includes(t.mode as string) && num(t.items, 0) && num(t.wpm, 0) && num(t.accuracy, 0, 100),
       )
       .slice(-500);
   const s = v.session;
@@ -296,6 +296,24 @@ function markDirty() {
   dirty = true;
 }
 
+/** A destructive restore must not silently discard records as local recovery can. */
+function readBackupProgress(raw: Record<string, unknown>, datasetId: string): Progress | null {
+  if (
+    raw.version !== 2 || !isObj(raw.cards) || !isObj(raw.days) ||
+    !Array.isArray(raw.bookmarks) || !Array.isArray(raw.mistakes) || !Array.isArray(raw.typing)
+  ) return null;
+
+  const clean = sanitizeProgress({ ...raw, session: null }, datasetId);
+  if (
+    Object.keys(clean.cards).length !== Object.keys(raw.cards).length ||
+    Object.keys(clean.days).length !== Object.keys(raw.days).length ||
+    clean.bookmarks.length !== raw.bookmarks.length ||
+    clean.mistakes.length !== raw.mistakes.length ||
+    clean.typing.length !== raw.typing.length
+  ) return null;
+  return clean;
+}
+
 export function importBackup(text: string): { ok: true; cards: number } | { ok: false; error: string } {
   let data: unknown;
   try {
@@ -307,7 +325,9 @@ export function importBackup(text: string): { ok: true; cards: number } | { ok: 
     return { ok: false, error: translate("这不是词光的学习备份。", "詞光の学習バックアップではありません。") };
   const id = state.progress.datasetId;
   if (data.progress.datasetId !== id) return { ok: false, error: translate("备份来自另一个词库，请先切换到对应词库。", "別の単語帳のバックアップです。対応する単語帳に切り替えてください。") };
-  const progress = sanitizeProgress({ ...data.progress, session: null }, id);
+  const progress = readBackupProgress(data.progress, id);
+  if (!progress || !isObj(data.settings))
+    return { ok: false, error: translate("备份中的学习记录或设置缺失或无效，请选择完整的备份文件。", "学習記録または設定に不足や誤りがあります。完全なバックアップファイルを選んでください。") };
   state = { ...state, progress, settings: { ...sanitizeSettings(data.settings), onboarded: true } };
   emit();
   markDirty();

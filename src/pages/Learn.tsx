@@ -22,7 +22,6 @@ import { shareSession } from "../ui/shareSession";
 export function Learn() {
   const atlas = useAtlas();
   const session = useStore((s) => s.progress.session);
-  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const { progress, settings } = store.get();
@@ -39,18 +38,12 @@ export function Learn() {
   const ids = useMemo(() => [...new Set(session?.steps.map((s) => s.id) ?? [])], [session?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!ids.length) return;
-    let live = true;
-    // Load the first chunk before rendering, the rest in the background.
-    prefetch(atlas, ids.slice(0, 6)).then(() => live && setReady(true));
     void prefetch(atlas, ids);
-    return () => {
-      live = false;
-    };
   }, [atlas, ids]);
 
   useEffect(() => () => stopAudio(), []);
 
-  if (!session || !ready) return <div className="learn learn-loading"><span className="spinner" /></div>;
+  if (!session) return <div className="learn learn-loading"><span className="spinner" /></div>;
   if (session.finished || session.index >= session.steps.length) return <Summary session={session} />;
   return <Runner session={session} />;
 }
@@ -58,6 +51,7 @@ export function Learn() {
 function Runner({ session }: { session: ActiveSession }) {
   const { t } = useI18n();
   const step = session.steps[session.index];
+  const { entry, error, retry } = useEntry(step.id);
   const total = session.steps.length;
   const exit = () => {
     stopAudio();
@@ -79,7 +73,16 @@ function Runner({ session }: { session: ActiveSession }) {
         <AmbiencePicker />
       </header>
       <main className="learn-stage" key={`${session.id}-${session.index}`}>
-        {step.kind === "intro" ? <Intro step={step} /> : <Quiz step={step as Step & { kind: QuizKind }} session={session} />}
+        {entry ? (
+          step.kind === "intro" ? <Intro entry={entry} /> : <Quiz entry={entry} step={step} session={session} />
+        ) : error ? (
+          <div className="empty">
+            <p role="alert">{t("未能加载这个词条。", "単語の詳細を読み込めませんでした。")}</p>
+            <button className="btn btn-primary" onClick={retry}>{t("重新加载", "再読み込み")}</button>
+          </div>
+        ) : (
+          <span className="spinner" role="status" aria-label={t("正在加载词条…", "単語を読み込み中…")} />
+        )}
       </main>
     </div>
   );
@@ -90,14 +93,13 @@ function useStepTimer() {
   return () => (performance.now() - t.current) / 1000;
 }
 
-function Intro({ step }: { step: Step }) {
+function Intro({ entry }: { entry: Entry }) {
   const { t } = useI18n();
   const atlas = useAtlas();
-  const { entry } = useEntry(step.id);
   const settings = useStore((s) => s.settings);
   const elapsed = useStepTimer();
   useEffect(() => {
-    if (entry && settings.autoplay) void play(atlas.audio(entry, settings.accent), entry.w, settings.accent);
+    if (settings.autoplay) void play(atlas.audio(entry, settings.accent), entry.w, settings.accent);
   }, [entry, atlas, settings.autoplay, settings.accent]);
   const next = useCallback(() => {
     stopAudio();
@@ -105,7 +107,6 @@ function Intro({ step }: { step: Step }) {
     advance(elapsed());
   }, [elapsed]);
   useKeys({ Enter: next, " ": next });
-  if (!entry) return <span className="spinner" />;
   return (
     <div className="intro">
       <p className="stage-label">
@@ -125,7 +126,7 @@ function Intro({ step }: { step: Step }) {
 }
 
 
-function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: ActiveSession }) {
+function Quiz({ step, session, entry }: { step: Step & { kind: QuizKind }; session: ActiveSession; entry: Entry }) {
   const { t, language } = useI18n();
   const KIND_LABEL: Record<QuizKind, string> = {
     meaning: t("它是什么意思？", "この単語の意味は？"),
@@ -135,7 +136,6 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
   };
   const atlas = useAtlas();
   const ref = atlas.byId.get(step.id)!;
-  const { entry } = useEntry(step.id);
   const settings = useStore((s) => s.settings);
   const pending = session.pending;
   const elapsed = useStepTimer();
@@ -153,7 +153,7 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
       }
       if (settings.sfx) void cue(correct ? "correct" : "wrong");
       answer(atlas, step, correct, gradeFor(step.kind, correct, ms, hints > 0), value);
-      if (entry) void play(atlas.audio(entry, settings.accent), entry.w, settings.accent);
+      void play(atlas.audio(entry, settings.accent), entry.w, settings.accent);
     },
     [pending, elapsed, settings, atlas, step, hints, entry],
   );
@@ -164,7 +164,7 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
   }, [elapsed]);
 
   useEffect(() => {
-    if (step.kind === "listen" && entry && !pending) void play(atlas.audio(entry, settings.accent), entry.w, settings.accent);
+    if (step.kind === "listen" && !pending) void play(atlas.audio(entry, settings.accent), entry.w, settings.accent);
   }, [step.kind, entry, atlas, settings.accent, pending]);
 
   const keys: Record<string, () => void> = {};
@@ -176,7 +176,6 @@ function Quiz({ step, session }: { step: Step & { kind: QuizKind }; session: Act
   }
   useKeys(keys);
 
-  if (!entry) return <span className="spinner" />;
   const sentence = entry.ex[0] ? gap(entry.ex[0].en, entry.w) : null;
 
   return (

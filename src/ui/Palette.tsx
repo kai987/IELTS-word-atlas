@@ -59,6 +59,11 @@ export function Palette({ open, onClose }: { open: boolean; onClose: () => void 
             placeholder={t("搜索英文或中文，例如 serendipity / 环境", "英単語・日本語の意味で検索（例：serendipity / 環境）")}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
+              // Safari can report keyCode 229 on the key that commits a composition.
+              if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) {
+                e.stopPropagation();
+                return;
+              }
               if (e.key === "Escape") onClose();
               if (e.key === "ArrowDown") {
                 e.preventDefault();
