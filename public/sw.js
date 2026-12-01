@@ -3,12 +3,22 @@ const VERSION = "atlas-v3-ja-corrections-20261028";
 const SHELL = `${VERSION}-shell`;
 const MEDIA = `${VERSION}-media`;
 
-self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("install", (event) => {
+  event.waitUntil((async () => {
+    // Japanese entries use stable URLs. Refresh previously downloaded translations
+    // together so they also work offline after this wording update (2026-12-01).
+    const prefix = new URL("atlas/ja/entries/", self.registration.scope).href;
+    const cache = await caches.open(SHELL);
+    const entries = (await cache.keys()).filter((req) => req.url.startsWith(prefix));
+    await cache.addAll(entries.map((req) => new Request(req, { cache: "reload" })));
+    await self.skipWaiting();
+  })());
+});
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k === "atlas-v1-shell" || k === "atlas-v1-media").map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });

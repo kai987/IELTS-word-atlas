@@ -1508,7 +1508,7 @@
       "renew a subscription｜購読を更新する",
       "renew a passport｜パスポートを更新する",
       "renew a commitment｜取り組む決意を新たにする",
-      "renew a library book｜図書館の本を借り直す"
+      "renew a library book｜図書館の本の貸出期間を延長する"
     ],
     "tip": "renewは有効期間の延長や再開に重点を置き、情報の更新とは同じではありません。",
     "note": ""
