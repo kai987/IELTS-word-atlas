@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { sanitizeProgress, sanitizeSettings } from "./store";
+import { emptyProgress, importBackup, sanitizeProgress, sanitizeSettings, store } from "./store";
 
 const card = { due: 1, s: 2, d: 5, el: 0, sd: 1, ls: 0, reps: 1, lapses: 0, st: 2, seen: 1 };
 
@@ -28,4 +28,18 @@ test("rejects other versions and unknown settings", () => {
   assert.equal(s.dailyNew, 10);
   assert.equal(s.theme, "dark");
   assert.equal(s.retention, 0.9);
+});
+
+test("an incomplete import cannot replace progress or settings", () => {
+  const before = store.get();
+  const progress = emptyProgress(before.progress.datasetId);
+  for (const invalid of [
+    { version: undefined }, { cards: undefined }, { days: [] }, { bookmarks: null },
+    { mistakes: undefined }, { typing: {} }, { cards: { good: card, bad: {} } },
+    { days: { today: {} } }, { bookmarks: [4] }, { mistakes: [null] }, { typing: [false] },
+  ]) {
+    const backup = { app: "word-atlas", version: 2, progress: { ...progress, ...invalid }, settings: {} };
+    assert.equal(importBackup(JSON.stringify(backup)).ok, false);
+    assert.equal(store.get(), before);
+  }
 });

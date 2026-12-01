@@ -12,6 +12,7 @@ export function useAtlas() {
 /** Full entry for an id; returns the cached copy synchronously when available. */
 export function useEntry(id: string | null | undefined) {
   const atlas = useAtlas();
+  const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
     atlas: Atlas;
     id: typeof id;
@@ -40,12 +41,13 @@ export function useEntry(id: string | null | undefined) {
     return () => {
       live = false;
     };
-  }, [atlas, id]);
+  }, [atlas, id, attempt]);
   const current = result.atlas === atlas && result.id === id;
   return {
     entry:
       (id ? atlas.peek(id) : undefined) ?? (current ? result.entry : undefined),
     error: current ? result.error : null,
+    retry: () => setAttempt((n) => n + 1),
   };
 }
 
