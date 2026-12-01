@@ -6,11 +6,13 @@ to 58 entries and assembled into the public overlay and search labels. The
 [focused review of the remaining 47 fields](ja-uncertain-focused-review-2026-10-28.md)
 then confirmed 15 additional errors, which have also been applied. The cumulative
 77 corrected fields affect 73 entries (8 major and 69 minor). The other 28 optional
-clarifications and 4 retained fields keep their existing text. The historical
+clarifications and 4 retained fields kept their existing text in that pass. The historical
 reports record the translations before application; the `student` and `from`
 reviewed-entry overrides were updated so that rebuilding preserves both fixes.
 See the [application record](ja-focused-corrections-2026-10-28.md). These reviewed
 corrections do not certify the entire corpus as free of undiscovered errors.
+
+On 2026-12-01, the Japanese wording was refined in 33 fields across 31 entries, including 23 of the 28 optional clarifications. See the [Japanese data notes](../data/ja/README.md) for the five retained examples.
 
 For source-grounded review of the existing final Japanese corpus, use the
 [independent semantic review workflow](ja-semantic-review.md). It freezes the

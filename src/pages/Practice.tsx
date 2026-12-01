@@ -56,8 +56,8 @@ export function Practice() {
     <div className="page practice">
       <header className="page-head">
         <p className="eyebrow">{t("练习 · Typing Studio", "練習 · Typing Studio")}</p>
-        <h1 className="display">{t("让手，也记住它们。", "手でも、覚えよう。")}</h1>
-        <p className="lede">{t("打字只练拼写和手感，不会改动记忆进度。", "タイピングでスペルと入力の感覚を練習します。記憶の学習状況には影響しません。")}</p>
+        <h1 className="display">{t("让手，也记住它们。", "打って覚えよう。")}</h1>
+        <p className="lede">{t("打字只练拼写和手感，不会改动记忆进度。", "タイピングで英語のスペルを練習します。練習結果は記録されますが、単語の習得度や次の復習日は変わりません。")}</p>
       </header>
       <div className="practice-grid">
         <section className="panel">
